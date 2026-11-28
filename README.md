@@ -1,24 +1,58 @@
-<p align="center">
-  <img src="/showcase.png" width="600" height=auto alt="Web Immortal Guards"/>
-</p>
+# Web Immortal Guards
 
-# Web Immortal Guards [![license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/mahdisml/WebImmortalGuards/blob/master/LICENSE)
+An experimental Android networking utility based on [Mahdi Safarmohammadloo's original Web Immortal Guards](https://github.com/mahdisml/WebImmortalGuards). This repository preserves the original MIT attribution and is being developed as a modular, extensible Android application.
 
-Web Immortal Guards is an experimental tool from Persia that protects you from DNS manipulation.
+> **Important:** This is not a VPN service. It does not route traffic through a remote VPN server and does not hide or change your public IP address. Android's `VpnService` API is used to configure a local HTTP proxy. Not every Android app necessarily honors that proxy configuration.
 
-It's not a VPN, and It will not hide your IP address.
+## Current direction
 
-USE IT ONLY WHEN YOU NEED IT, NOT ALL THE TIME.
+The goal is to keep the application simple while allowing its network engine to grow independently:
 
-Python infrastructure and DoH : [https://github.com/GFW-knocker/gfw_resist_HTTPS_proxy](https://github.com/GFW-knocker/gfw_resist_HTTPS_proxy)
+- Kotlin + Jetpack Compose for the Android application and controls.
+- Chaquopy to run the Python networking engine on-device.
+- A loopback-only HTTP CONNECT proxy.
+- DNS-over-HTTPS resolution with an offline bootstrap address and an expiring DNS cache.
+- A bounded, adaptive first-payload fragmentation strategy.
+- Separate engine modules so DNS, proxy handling, and fragmentation can evolve independently.
 
-# Available in GooglePlay
-<img alt='Google Play' width="400" height="500" src='https://github.com/user-attachments/assets/e0556da1-c076-48df-a2b5-2c11031b2f3c'/></a>
+## Engine layout
 
-<a href='https://play.google.com/store/apps/details?id=dev.mahdisml.webimmortalguards&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' width="300" height="116" src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png'/></a>
+```text
+app/src/main/
+├── java/dev/mahdisml/webimmortalguards/
+│   ├── MainActivity.kt
+│   ├── net/                 # Android VpnService and Python bridge
+│   └── ui/                  # Compose UI and view model
+└── python/
+    ├── smlwb.py             # Chaquopy entry point and local proxy
+    └── engine/
+        ├── config.py        # Validated engine defaults
+        ├── dns_resolver.py  # DoH + TTL-aware cache
+        └── fragment.py      # Adaptive payload fragmentation
+```
 
-another way to download : [https://apkpure.com/web-immortal-guards/dev.mahdisml.webimmortalguards](https://apkpure.com/web-immortal-guards/dev.mahdisml.webimmortalguards)
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current design and planned stages.
 
-# Persian
+## Development and tests
 
-این اپلیکیشن فیلترشکن نیست و نمیتونه آی پی شمارو مخفی کنه
+The Python engine targets the Python 3.8 runtime bundled by Chaquopy. The standalone unit tests can be run with a regular Python installation:
+
+```bash
+python -m pip install dnspython requests
+python -m unittest discover -s app/src/test/python -v
+python -m compileall -q app/src/main/python
+```
+
+GitHub Actions runs these checks for feature branches and pull requests.
+
+## Limitations
+
+- The current DoH resolver requests IPv4 A records; IPv6 DNS resolution is not implemented yet.
+- The configured resolver needs a bootstrap IP so the app can reach it before normal DNS resolution is available.
+- Fragmentation is a transport experiment, not a guarantee of bypassing any particular network restriction.
+- The local HTTP proxy only handles HTTP proxy requests and HTTPS CONNECT tunnels; it is not a general-purpose VPN tunnel.
+- Use only where lawful and only when needed. Network behavior varies by carrier, network, and destination.
+
+## Attribution and license
+
+The original application is licensed under the MIT License. See [LICENSE](LICENSE) and retain the original copyright notice when redistributing derived work.
