@@ -16,7 +16,7 @@ jobs:
       - name: Set up Python for Chaquopy
         uses: actions/setup-python@v5
         with:
-          python-version: "3.8.18"
+          python-version: "3.11.18"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -35,7 +35,7 @@ jobs:
       - name: Build debug APK
         run: bash ./gradlew :app:assembleDebug --stacktrace
         env:
-          CHAQUOPY_BUILD_PYTHON: python3.8
+          CHAQUOPY_BUILD_PYTHON: python3.11
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

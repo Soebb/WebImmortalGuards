@@ -35,7 +35,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current design and plan
 
 ## Development and tests
 
-The Python engine targets the Python 3.8 runtime bundled by Chaquopy. The standalone unit tests can be run with a regular Python installation:
+The Python engine targets the Python 3.11 runtime bundled by Chaquopy. The standalone unit tests can be run with a regular Python installation:
 
 ```bash
 python -m pip install dnspython requests

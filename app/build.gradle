@@ -23,7 +23,7 @@ android {
             abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
         }
         python {
-            version "3.8"
+            version "3.11"
             if (System.getenv("CHAQUOPY_BUILD_PYTHON") != null) {
                 buildPython System.getenv("CHAQUOPY_BUILD_PYTHON")
             }
