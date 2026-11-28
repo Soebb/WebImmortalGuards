@@ -59,7 +59,7 @@ def my_downstream(backend_sock, client_sock):
 
 
 def extract_server_name_and_port(data):
-    first_line = data.split(b"\\r\\n", 1)[0].decode("iso-8859-1")
+    first_line = data.split(b"\r\n", 1)[0].decode("iso-8859-1")
     parts = first_line.split()
     if len(parts) < 2:
         raise ValueError("Malformed proxy request line")
@@ -104,7 +104,7 @@ class ThreadedServer:
             data = client_socket.recv(16384)
             if not data:
                 return None
-            first_line = data.split(b"\\r\\n", 1)[0].decode("iso-8859-1")
+            first_line = data.split(b"\r\n", 1)[0].decode("iso-8859-1")
             parts = first_line.split()
             if len(parts) < 2:
                 raise ValueError("Malformed proxy request")
@@ -116,12 +116,12 @@ class ThreadedServer:
                 target = parts[1]
                 if target.startswith("http://"):
                     target = "https://" + target[len("http://"):]
-                response = ("HTTP/1.1 302 Found\\r\\nLocation: " + target +
-                            "\\r\\nProxy-agent: WebImmortalGuards/2.0\\r\\n\\r\\n")
+                response = ("HTTP/1.1 302 Found\r\nLocation: " + target +
+                            "\r\nProxy-agent: WebImmortalGuards/2.0\r\n\r\n")
                 client_socket.sendall(response.encode("iso-8859-1"))
                 return None
             else:
-                client_socket.sendall(b"HTTP/1.1 405 Method Not Allowed\\r\\nConnection: close\\r\\n\\r\\n")
+                client_socket.sendall(b"HTTP/1.1 405 Method Not Allowed\r\nConnection: close\r\n\r\n")
                 return None
 
             try:
@@ -135,12 +135,12 @@ class ThreadedServer:
             server_socket.settimeout(my_socket_timeout)
             server_socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             server_socket.connect((server_ip, server_port))
-            client_socket.sendall(b"HTTP/1.1 200 Connection established\\r\\nProxy-agent: WebImmortalGuards/2.0\\r\\n\\r\\n")
+            client_socket.sendall(b"HTTP/1.1 200 Connection established\r\nProxy-agent: WebImmortalGuards/2.0\r\n\r\n")
             return server_socket
         except Exception as exc:
             log("proxy request failed:", repr(exc))
             try:
-                client_socket.sendall(b"HTTP/1.1 502 Bad Gateway\\r\\nConnection: close\\r\\n\\r\\n")
+                client_socket.sendall(b"HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n")
             except OSError:
                 pass
             if server_socket is not None:
