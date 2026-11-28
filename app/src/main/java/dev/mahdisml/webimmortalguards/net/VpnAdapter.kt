@@ -12,15 +12,21 @@ import kotlinx.coroutines.launch
 class VpnAdapter {
     private var pythonJob: Job? = null
     @Volatile private var smlwb: PyObject? = null
+    @Volatile private var stopRequested = false
 
     fun start(settingsJson: String) {
         stop()
+        stopRequested = false
         try {
             pythonJob = CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val module = Python.getInstance().getModule("smlwb")
                     module.callAttr("configure", settingsJson)
                     smlwb = module
+                    if (stopRequested) {
+                        module.callAttr("stop")
+                        return@launch
+                    }
                     module.callAttr("main")
                 } catch (e: Exception) {
                     Log.e("WebImmortalGuards", "Python engine failed", e)
@@ -34,8 +40,10 @@ class VpnAdapter {
     }
 
     fun stop() {
+        stopRequested = true
+        val module = smlwb
         try {
-            smlwb?.callAttr("stop")
+            module?.callAttr("stop")
         } catch (e: Exception) {
             Log.w("WebImmortalGuards", "Python engine stop request failed", e)
         }
@@ -44,5 +52,5 @@ class VpnAdapter {
         pythonJob = null
     }
 
-    fun isOn(): Boolean = (pythonJob?.isActive == true) && (smlwb != null)
+    fun isOn(): Boolean = !stopRequested && (pythonJob?.isActive == true) && (smlwb != null)
 }

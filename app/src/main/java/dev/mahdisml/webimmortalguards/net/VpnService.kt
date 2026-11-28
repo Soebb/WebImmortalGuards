@@ -20,6 +20,8 @@ import dev.mahdisml.webimmortalguards.Strings.home_text_on
 import dev.mahdisml.webimmortalguards.Strings.package_name
 import dev.mahdisml.webimmortalguards.Strings.stop_action
 import dev.mahdisml.webimmortalguards.Strings.vpn_address
+import dev.mahdisml.webimmortalguards.Strings.vpn_state_key
+import dev.mahdisml.webimmortalguards.Strings.vpn_state_prefs
 import java.io.IOException
 
 class VpnService : VpnService() {
@@ -46,7 +48,14 @@ class VpnService : VpnService() {
         super.onDestroy()
     }
 
+    private fun setRunningState(running: Boolean) {
+        getSharedPreferences(vpn_state_prefs, MODE_PRIVATE).edit()
+            .putBoolean(vpn_state_key, running)
+            .apply()
+    }
+
     private fun stopVpn() {
+        setRunningState(false)
         vpnAdapter.stop()
         try {
             vpnInterface?.close()
@@ -102,6 +111,7 @@ class VpnService : VpnService() {
 
             vpnInterface = builder.setSession(app_name).establish()
                 ?: throw IllegalStateException("Android did not establish the VPN interface")
+            setRunningState(true)
         } catch (e: Exception) {
             Log.e("WebImmortalGuards", "Unable to start proxy service", e)
             stopVpn()

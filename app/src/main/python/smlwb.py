@@ -10,6 +10,7 @@ from engine.fragment import send_fragmented
 
 ACTIVE_CONFIG = DEFAULT_CONFIG
 ACTIVE_SERVER = None
+ENGINE_STOP_REQUESTED = False
 
 listen_PORT = DEFAULT_CONFIG.listen_port
 num_fragment = DEFAULT_CONFIG.max_fragments
@@ -229,18 +230,25 @@ def send_data_in_fragment(data, sock):
 
 
 def configure(settings_json="{}"):
-    global ACTIVE_CONFIG
+    global ACTIVE_CONFIG, ENGINE_STOP_REQUESTED
     if ACTIVE_SERVER is not None:
         raise RuntimeError("Stop the engine before changing its settings")
     ACTIVE_CONFIG = config_from_json(settings_json)
+    ENGINE_STOP_REQUESTED = False
     log("Engine configuration loaded")
     return True
 
 
 def main():
     global ACTIVE_SERVER
+    if ENGINE_STOP_REQUESTED:
+        return
     server = ThreadedServer()
     ACTIVE_SERVER = server
+    if ENGINE_STOP_REQUESTED:
+        server.stop()
+        ACTIVE_SERVER = None
+        return
     try:
         server.listen()
     finally:
@@ -248,6 +256,8 @@ def main():
 
 
 def stop():
+    global ENGINE_STOP_REQUESTED
+    ENGINE_STOP_REQUESTED = True
     server = ACTIVE_SERVER
     if server is not None:
         server.stop()

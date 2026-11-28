@@ -16,6 +16,8 @@ object Strings {
     const val setting_1 = "DNS Server (DoH) :"
     const val setting_1_1 = "Auto Mode"
     const val engine_settings_extra = "engine_settings_json"
+    const val vpn_state_prefs = "vpn_state"
+    const val vpn_state_key = "is_running"
 
     //constraints
 
