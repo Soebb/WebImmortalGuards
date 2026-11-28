@@ -33,7 +33,7 @@ class DnsResolverTests(unittest.TestCase):
     def test_dns_answer_is_cached(self):
         query = dns.message.make_query("example.net", "A")
         answer = dns.message.make_response(query)
-        answer.answer.append(dns.rrset.from_text("example.net", 120, "IN", "A", "203.0.113.10"))
+        answer.answer.append(dns.rrset.from_text("example.net.", 120, "IN", "A", "203.0.113.10"))
         session = FakeSession(FakeResponse(answer.to_wire()))
         resolver = DnsOverHttpsResolver(DEFAULT_CONFIG, session=session)
 
