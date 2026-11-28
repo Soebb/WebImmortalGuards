@@ -57,7 +57,10 @@ class MainViewModel : ViewModel() {
     }
 
     fun loadEngineSettings(ctx: Context) {
-        viewModelScope.launch { refreshEngineSettings(ctx) }
+        if (engineSettingsLoaded) return
+        viewModelScope.launch {
+            if (!engineSettingsLoaded) refreshEngineSettings(ctx)
+        }
     }
 
     fun setDnsProvider(ctx: Context, provider: String) {

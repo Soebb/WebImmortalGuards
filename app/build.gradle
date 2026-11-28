@@ -24,6 +24,9 @@ android {
         }
         python {
             version "3.8"
+            if (System.getenv("CHAQUOPY_BUILD_PYTHON") != null) {
+                buildPython System.getenv("CHAQUOPY_BUILD_PYTHON")
+            }
             pyc {
                 src false
             }
