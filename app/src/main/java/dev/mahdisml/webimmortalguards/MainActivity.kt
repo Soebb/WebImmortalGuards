@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -250,73 +252,113 @@ fun Home() {
 @Preview(device = "id:pixel_6_pro")
 @Composable
 fun Settings() {
-    val mainViewModel:MainViewModel = viewModel()
-
+    val ctx = LocalContext.current
+    val mainViewModel: MainViewModel = viewModel()
     var logoState by remember { mutableStateOf(0) }
+    var dnsExpanded by remember { mutableStateOf(false) }
+    var fragmentExpanded by remember { mutableStateOf(false) }
 
-    BackHandler {
-        mainViewModel.pageState = 1
-    }
+    LaunchedEffect(Unit) { mainViewModel.loadEngineSettings(ctx) }
+    BackHandler { mainViewModel.pageState = 1 }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Image(
             painter = painterResource(id = R.drawable.back),
             contentDescription = Strings.setting_back,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(all = 20.dp)
-                .clickable {
-                    mainViewModel.pageState = 1
-                },
+            modifier = Modifier.align(Alignment.TopStart).padding(all = 20.dp)
+                .clickable { mainViewModel.pageState = 1 },
             colorFilter = ColorFilter.tint(GoldDarker)
         )
         Box(
-            modifier = Modifier
-                .fillMaxHeight(0.70f)
-                .fillMaxWidth(0.80f)
-                .coloredShadow(
-                    color = Gold,
-                    alpha = 0.1f
-                )
-                .clip(RoundedCornerShape(33.dp))
-                .background(Cinder),
+            modifier = Modifier.fillMaxHeight(0.78f).fillMaxWidth(0.86f)
+                .coloredShadow(color = Gold, alpha = 0.1f)
+                .clip(RoundedCornerShape(33.dp)).background(Cinder),
             contentAlignment = Alignment.Center
-        ){
-            Column(modifier = Modifier.align(Alignment.TopCenter),horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Top) {
+        ) {
+            Column(
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(0.86f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Spacer(modifier = Modifier.height(30.dp))
-                Box(modifier = Modifier.fillMaxWidth(0.85f)) {
-                    Text(modifier = Modifier.align(Alignment.CenterStart),text = setting_1, color = Silver, textAlign = TextAlign.Center, fontSize = 14.sp)
+                Text("DNS over HTTPS", color = Silver, fontSize = 15.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Box {
                     Button(
-                        onClick = {
-
-                        },
-                        enabled = false,
-                        modifier=Modifier.align(Alignment.CenterEnd) ,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Cinder,
-                            contentColor = Silver,
-                            disabledContainerColor = Cinder,
-                            disabledContentColor = SilverDarker
-                        ),
+                        onClick = { dnsExpanded = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = Cinder, contentColor = Silver),
                         border = BorderStroke(1.dp, Gold)
                     ) {
-                        Text(
-                            text = setting_1_1,
-                            textAlign = TextAlign.Center
-                        )
+                        Text(when (mainViewModel.dnsProvider) {
+                            "cloudflare" -> "Cloudflare"
+                            "google" -> "Google"
+                            else -> "RethinkDNS"
+                        })
+                    }
+                    DropdownMenu(expanded = dnsExpanded, onDismissRequest = { dnsExpanded = false }) {
+                        DropdownMenuItem(text = { Text("RethinkDNS") }, onClick = {
+                            mainViewModel.setDnsProvider(ctx, "rethinkdns")
+                            dnsExpanded = false
+                        })
+                        DropdownMenuItem(text = { Text("Cloudflare") }, onClick = {
+                            mainViewModel.setDnsProvider(ctx, "cloudflare")
+                            dnsExpanded = false
+                        })
+                        DropdownMenuItem(text = { Text("Google") }, onClick = {
+                            mainViewModel.setDnsProvider(ctx, "google")
+                            dnsExpanded = false
+                        })
                     }
                 }
+
+                Spacer(modifier = Modifier.height(24.dp))
+                Text("Fragmentation profile", color = Silver, fontSize = 15.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Box {
+                    Button(
+                        onClick = { fragmentExpanded = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = Cinder, contentColor = Silver),
+                        border = BorderStroke(1.dp, Gold)
+                    ) {
+                        Text(when (mainViewModel.fragmentProfile) {
+                            "balanced" -> "Balanced"
+                            "compatibility" -> "Compatibility"
+                            else -> "Automatic"
+                        })
+                    }
+                    DropdownMenu(expanded = fragmentExpanded, onDismissRequest = { fragmentExpanded = false }) {
+                        DropdownMenuItem(text = { Text("Automatic") }, onClick = {
+                            mainViewModel.setFragmentProfile(ctx, "auto")
+                            fragmentExpanded = false
+                        })
+                        DropdownMenuItem(text = { Text("Balanced") }, onClick = {
+                            mainViewModel.setFragmentProfile(ctx, "balanced")
+                            fragmentExpanded = false
+                        })
+                        DropdownMenuItem(text = { Text("Compatibility") }, onClick = {
+                            mainViewModel.setFragmentProfile(ctx, "compatibility")
+                            fragmentExpanded = false
+                        })
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    "Changes apply the next time you connect.",
+                    color = SilverDarker,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center
+                )
             }
-            Column(modifier = Modifier.align(Alignment.BottomCenter),horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
                 Image(
-                    modifier= Modifier
-                        .fillMaxWidth(0.25f)
-                        .fillMaxHeight(0.1f)
-                        .wrapContentSize()
-                        .clickable {
-                            logoState++
-                        },
-                    painter = if (logoState >= 12) painterResource(id = R.drawable.heart) else painterResource(id = R.drawable.ic_mahdisml_emblem),
+                    modifier = Modifier.fillMaxWidth(0.25f).fillMaxHeight(0.1f)
+                        .wrapContentSize().clickable { logoState++ },
+                    painter = if (logoState >= 12) painterResource(id = R.drawable.heart)
+                    else painterResource(id = R.drawable.ic_mahdisml_emblem),
                     contentDescription = Strings.setting_mahdisml
                 )
                 Spacer(modifier = Modifier.height(20.dp))
@@ -325,6 +367,4 @@ fun Settings() {
             }
         }
     }
-
 }
-

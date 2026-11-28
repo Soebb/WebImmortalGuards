@@ -4,9 +4,12 @@ import socket
 import threading
 import time
 
-from engine.config import DEFAULT_CONFIG
+from engine.config import DEFAULT_CONFIG, config_from_json
 from engine.dns_resolver import DnsOverHttpsResolver
 from engine.fragment import send_fragmented
+
+ACTIVE_CONFIG = DEFAULT_CONFIG
+ACTIVE_SERVER = None
 
 listen_PORT = DEFAULT_CONFIG.listen_port
 num_fragment = DEFAULT_CONFIG.max_fragments
@@ -26,8 +29,8 @@ def log(*values):
 
 class DnsOverFragment:
     def __init__(self):
-        proxy = "http://127.0.0.1:" + str(listen_PORT)
-        self.resolver = DnsOverHttpsResolver(DEFAULT_CONFIG, proxy_url=proxy)
+        proxy = "http://127.0.0.1:" + str(ACTIVE_CONFIG.listen_port)
+        self.resolver = DnsOverHttpsResolver(ACTIVE_CONFIG, proxy_url=proxy)
 
     def query(self, server_name):
         try:
@@ -81,22 +84,37 @@ def extract_server_name_and_port(data):
 
 
 class ThreadedServer:
-    def __init__(self, host=DEFAULT_CONFIG.listen_host, port=DEFAULT_CONFIG.listen_port):
+    def __init__(self, host=None, port=None):
+        self.config = ACTIVE_CONFIG
         self.DoH = DnsOverFragment()
-        self.host = host
-        self.port = port
+        self.host = host or self.config.listen_host
+        self.port = port or self.config.listen_port
+        self._stop_event = threading.Event()
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.settimeout(0.5)
         self.sock.bind((self.host, self.port))
 
     def listen(self):
-        self.sock.listen(DEFAULT_CONFIG.backlog)
+        self.sock.listen(self.config.backlog)
         log("Local proxy listening at", self.host, self.port)
-        while True:
-            client_sock, _client_addr = self.sock.accept()
-            client_sock.settimeout(my_socket_timeout)
+        while not self._stop_event.is_set():
+            try:
+                client_sock, _client_addr = self.sock.accept()
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            client_sock.settimeout(self.config.socket_timeout)
             thread = threading.Thread(target=self.my_upstream, args=(client_sock,), daemon=True)
             thread.start()
+
+    def stop(self):
+        self._stop_event.set()
+        try:
+            self.sock.close()
+        except OSError:
+            pass
 
     def handle_client_request(self, client_socket):
         server_socket = None
@@ -177,9 +195,9 @@ class ThreadedServer:
             send_fragmented(
                 first_payload,
                 backend_sock,
-                max_fragments=DEFAULT_CONFIG.max_fragments,
-                min_fragment_size=DEFAULT_CONFIG.min_fragment_size,
-                delay=DEFAULT_CONFIG.fragment_delay,
+                max_fragments=self.config.max_fragments,
+                min_fragment_size=self.config.min_fragment_size,
+                delay=self.config.fragment_delay,
             )
             IP_UL_traffic[peer_ip] += len(first_payload)
 
@@ -204,11 +222,32 @@ def send_data_in_fragment(data, sock):
     send_fragmented(
         data,
         sock,
-        max_fragments=DEFAULT_CONFIG.max_fragments,
-        min_fragment_size=DEFAULT_CONFIG.min_fragment_size,
-        delay=DEFAULT_CONFIG.fragment_delay,
+        max_fragments=ACTIVE_CONFIG.max_fragments,
+        min_fragment_size=ACTIVE_CONFIG.min_fragment_size,
+        delay=ACTIVE_CONFIG.fragment_delay,
     )
 
 
+def configure(settings_json="{}"):
+    global ACTIVE_CONFIG
+    if ACTIVE_SERVER is not None:
+        raise RuntimeError("Stop the engine before changing its settings")
+    ACTIVE_CONFIG = config_from_json(settings_json)
+    log("Engine configuration loaded")
+    return True
+
+
 def main():
-    ThreadedServer().listen()
+    global ACTIVE_SERVER
+    server = ThreadedServer()
+    ACTIVE_SERVER = server
+    try:
+        server.listen()
+    finally:
+        ACTIVE_SERVER = None
+
+
+def stop():
+    server = ACTIVE_SERVER
+    if server is not None:
+        server.stop()

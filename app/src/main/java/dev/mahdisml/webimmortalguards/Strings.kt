@@ -15,6 +15,7 @@ object Strings {
     const val setting_mahdisml = "Mahdisml Logo"
     const val setting_1 = "DNS Server (DoH) :"
     const val setting_1_1 = "Auto Mode"
+    const val engine_settings_extra = "engine_settings_json"
 
     //constraints
 
