@@ -26,6 +26,7 @@ class MainViewModel : ViewModel() {
         private set
     var fragmentProfile: String by mutableStateOf(SettingsRepository.DEFAULT_FRAGMENT_PROFILE)
         private set
+    private var engineSettingsLoaded = false
 
     fun setVpnState(ctx: Context) {
         val prepared = android.net.VpnService.prepare(ctx)
@@ -39,7 +40,7 @@ class MainViewModel : ViewModel() {
             vpnState = false
         } else {
             viewModelScope.launch {
-                refreshEngineSettings(ctx)
+                if (!engineSettingsLoaded) refreshEngineSettings(ctx)
                 if (vpnController == null) vpnController = VpnController(ctx)
                 vpnController?.startVpn(engineSettingsJson())
                 vpnState = true
@@ -49,7 +50,7 @@ class MainViewModel : ViewModel() {
 
     fun checkVpnState(ctx: Context) {
         viewModelScope.launch {
-            refreshEngineSettings(ctx)
+            if (!engineSettingsLoaded) refreshEngineSettings(ctx)
             if (vpnController == null) vpnController = VpnController(ctx)
             vpnController?.let { vpnState = it.isOn() }
         }
@@ -75,6 +76,7 @@ class MainViewModel : ViewModel() {
         val repository = SettingsRepository(ctx)
         dnsProvider = repository.getDnsProvider()
         fragmentProfile = repository.getFragmentProfile()
+        engineSettingsLoaded = true
     }
 
     private fun engineSettingsJson(): String = JSONObject()

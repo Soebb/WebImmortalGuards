@@ -251,3 +251,6 @@ def stop():
     server = ACTIVE_SERVER
     if server is not None:
         server.stop()
+        deadline = time.monotonic() + 1.0
+        while ACTIVE_SERVER is server and time.monotonic() < deadline:
+            time.sleep(0.01)
